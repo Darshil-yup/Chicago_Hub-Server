@@ -304,6 +304,8 @@
     modal.focus();
     var blank = { invoice_type: nameFor(CAT.types, "Final"), status: nameFor(CAT.statuses, "Pending"), invoice_date: today(), ship_via: st.look && st.look.settings && st.look.settings.default_ship_via || "Will-Call",
                   freight_markup: st.look && st.look.settings ? st.look.settings.freight_markup : 15, lines: [] };
+    var net15 = ((st.look && st.look.payment_terms) || []).filter(function (o) { return /\b15\b/.test(o.name); })[0];   // the meeting: payment terms default to 15 days
+    if (net15) blank.payment_terms = net15.name;
     (id ? api("GET", API + "/" + id) : Promise.resolve(draft || blank)).then(function (c) {
       if (seq !== st.seq) return;
       renderCard(c, null, null);

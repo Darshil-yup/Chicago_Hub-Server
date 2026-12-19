@@ -108,7 +108,7 @@ _PURCHASE_SEARCH = ("doc_no", "ref_po", "vendor", "job", "doc_type", "doc_code",
 _INVOICE_TYPES = ("Deposit", "Final", "Invoice", "Quote")
 _INVOICE_SORTS = {"date": "invoice_date", "type": "invoice_type", "number": "invoice_no COLLATE NOCASE", "customer": "customer COLLATE NOCASE",
                   "job": "job COLLATE NOCASE", "status": "status", "total": "total_due", "balance": "balance"}
-_INVOICE_SEARCH = ("invoice_no", "customer", "ship_to", "job", "job_no", "invoice_type", "customer_po", "project_line1", "notes")
+_INVOICE_SEARCH = ("invoice_no", "customer", "ship_to", "job", "job_no", "invoice_type", "customer_po", "project_line1", "notes", "qb_invoice_no", "tracking_no")
 
 NO_CONTACT_TYPE = "__none__"   # contact_type filter value meaning "contacts that have no type"
 

@@ -453,3 +453,11 @@ def test_the_lookups_name_saved_invoices_that_use_a_name_the_access_lists_lack(e
         assert u["types"] == ["Deposit"] and u["statuses"] == []
     finally:
         invoice_routes.rules.use(None)
+
+
+def test_the_search_box_finds_an_invoice_by_its_quickbooks_number_or_tracking_number(env):
+    _make(invoice_no="50740", qb_invoice_no="QB-7788", tracking_no="TRK-4455")
+    _make(invoice_no="50741")
+    for word in ("QB-7788", "TRK-4455"):
+        items = client.get(f"{BASE}", params={"q": word}).json()["items"]
+        assert [i["invoice_no"] for i in items] == ["50740"]
