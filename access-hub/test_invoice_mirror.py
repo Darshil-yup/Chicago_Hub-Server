@@ -100,7 +100,7 @@ class FakeCur:
     def columns(self, table=None):          # an upgraded database: every column the Hub reads is there
         import types
         import invoice_rules as _r
-        return [types.SimpleNamespace(column_name=c) for c in _r.NEW_COLUMNS + _r.NEW_PAYMENT_COLUMNS]
+        return [types.SimpleNamespace(column_name=c) for c in _r.NEW_COLUMNS + _r.NEW_LINE_COLUMNS + _r.NEW_PAYMENT_COLUMNS]
 
     def execute(self, sql, params=()):
         text = sql + " " + repr(tuple(params))

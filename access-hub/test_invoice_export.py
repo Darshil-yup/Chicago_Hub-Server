@@ -41,7 +41,7 @@ def test_final_and_card_drafts_from_a_deposit_take_its_lines_and_the_recorded_pa
     f = client.get(f"{BASE}/drafts/final", params={"from_id": dep["id"]}).json()
     assert (f["invoice_type"], f["invoice_no"], f["previous_payments"], f["customer_po"], f["invoice_date"]) == \
         ("Final", "50715", 31034.21, "EG-160", "2026-11-23")
-    assert f["lines"] == [{"qty": None, "description": "Lump sum", "unit_price": 61692.42, "notes": None}]
+    assert f["lines"] == [{"qty": None, "description": "Lump sum", "unit_price": 61692.42, "notes": None, "product_type": None}]
     saved = client.post(BASE, json={"values": {k: v for k, v in f.items() if k != "lines"}, "lines": f["lines"]}).json()
     assert saved["total_due"] == 30658.21 and saved["balance"] == 30658.21           # the workbook's final invoice amount
     c = client.get(f"{BASE}/drafts/final", params={"from_id": dep["id"], "card": "true"}).json()

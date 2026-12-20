@@ -461,3 +461,26 @@ def test_the_search_box_finds_an_invoice_by_its_quickbooks_number_or_tracking_nu
     for word in ("QB-7788", "TRK-4455"):
         items = client.get(f"{BASE}", params={"q": word}).json()["items"]
         assert [i["invoice_no"] for i in items] == ["50740"]
+
+
+def test_admin_notes_belong_to_the_owner_alone_and_a_line_keeps_its_product_type(env, monkeypatch):
+    import module_access
+    c = _make(invoice_no="50790", inquiry_id=7, admin_notes="Pays late, call first").json()
+    assert c["admin_notes"] == "Pays late, call first"
+    assert client.get(f"{BASE}/{c['id']}").json()["admin_notes"] == "Pays late, call first"
+    assert any(i.get("admin_notes") for i in client.get(BASE).json()["items"])                   # the owner sees it everywhere
+    monkeypatch.setattr(module_access, "worker", lambda request: {"name": "Joyce"})              # an employee with the Invoice module
+    monkeypatch.setattr(module_access, "_can", lambda user, resource, level: True)
+    assert "admin_notes" not in client.get(f"{BASE}/{c['id']}").json()
+    assert not any("admin_notes" in i for i in client.get(BASE).json()["items"])
+    assert not any("admin_notes" in i for i in client.get(f"{BASE}/payments-log").json()["items"])
+    got = client.get(f"{BASE}/{c['id']}").json()
+    for text in ("", "mine"):                                                                    # even an empty value would wipe the owner's text
+        r = client.put(f"{BASE}/{c['id']}", json={"values": {"admin_notes": text}, "expected_modified": got["date_modified"]})
+        assert r.status_code == 403 and "owner" in r.text.lower()
+    assert client.post(BASE, json={"values": {"invoice_no": "50791", "invoice_type": "Final", "invoice_date": "2026-12-01", "inquiry_id": 7, "bill_to_id": 3,
+                                              "admin_notes": "x"}}).status_code == 403
+    monkeypatch.undo()
+    line = client.post(BASE, json={"values": {"invoice_no": "50792", "invoice_type": "Final", "invoice_date": "2026-12-01", "inquiry_id": 7, "bill_to_id": 3},
+                                   "lines": [{"qty": 2, "description": "Door", "unit_price": 10, "product_type": "Product"}]})
+    assert line.status_code == 200 and line.json()["lines"][0]["product_type"] == "Product"

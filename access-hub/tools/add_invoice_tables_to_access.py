@@ -53,10 +53,12 @@ INVOICE_EXTRA = [
     # the project specification the Install Cover prints (workbook sheet Basics: Configuration, Finish, Frame, Panel, Sill, Glass, Installed By)
     ("Spec_Configuration", "TEXT(100)"), ("Spec_Finish", "TEXT(100)"), ("Spec_Frame_Type", "TEXT(100)"), ("Spec_Panel_Type", "TEXT(100)"),
     ("Spec_Sill_Type", "TEXT(100)"), ("Spec_Glass_Type", "TEXT(100)"), ("Installed_By", "TEXT(100)"),
+    ("Admin_Notes", "MEMO"),           # the owner's notes, never printed or shown to anyone else
 ]
 _EXTRA_SQL = ", " + ", ".join(f"[{n}] {t}" for n, t in INVOICE_EXTRA)
+LINE_EXTRA = [("Product_Type", "TEXT(30)")]          # what each line sells (Parts, Service, Product)
 PAYMENT_EXTRA = [("Pay_Method", "TEXT(30)")]       # the payment log's "Check or ACH" column
-EXTRA_COLUMNS = {"T_Invoices": INVOICE_EXTRA, "T_InvoicePayments": PAYMENT_EXTRA}
+EXTRA_COLUMNS = {"T_Invoices": INVOICE_EXTRA, "T_InvoiceLines": LINE_EXTRA, "T_InvoicePayments": PAYMENT_EXTRA}
 TABLES = [
     ("T_Invoices",
      "[ID] COUNTER CONSTRAINT [PrimaryKey] PRIMARY KEY, [Inquiry_ID] INTEGER, [InvoiceType] TEXT(20), [Invoice_No] TEXT(50), "
@@ -87,7 +89,7 @@ LIST_TABLES = {
     "T_Invoice_ShipTerms": ["Prepaid and Add", "Collect", "N/A"],
     # from the "Invoice Table Format" workbook
     "T_Invoice_PaymentMethod": ["ACH", "Check", "Cash", "Credit Card", "Debit Card", "Website"],
-    "T_Invoice_ProductType": ["Parts", "Service"],
+    "T_Invoice_ProductType": ["Parts", "Service", "Product"],
     "T_Shipping_PackageType": ["Panel", "Framing", "Glass", "Hardware"],
 }
 # Freight terms the workbook lists that the client's own T_Freight_Terms (IncoTerms, Description) lacks. Only missing ones are added; nothing is changed or removed.

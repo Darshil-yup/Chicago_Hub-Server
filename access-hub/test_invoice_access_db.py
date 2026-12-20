@@ -83,7 +83,7 @@ def test_tool_made_a_backup_the_tables_the_folder_row_and_the_settings(ready, ca
         cols = {c.column_name: c.type_name for c in cur.columns(table="T_Invoices")}
         assert cols["ID"] == "COUNTER" and cols["TotalDue"] == "CURRENCY" and cols["CCPercent"] == "CURRENCY" and cols["Notes"] == "LONGCHAR"
         assert {c.column_name for c in cur.columns(table="T_InvoiceLines")} == {"ID", "Invoice_ID", "Item_No", "Qty", "Description",
-                                                                                "Unit_Price", "Amount", "Notes"}
+                                                                                "Unit_Price", "Amount", "Notes", "Product_Type"}
         assert cur.execute("SELECT [Path] FROM [T_Directory] WHERE [Purpose] = ?", ("Invoice Documents",)).fetchone()[0] == r"Z:\Database\Invoice"
         got = dict(cur.execute("SELECT [SettingName], [SettingValue] FROM [T_Hub_Settings] WHERE [SettingName] LIKE 'invoice%'").fetchall())
     finally:
@@ -387,7 +387,7 @@ def test_tables_carry_the_workbooks_columns_package_table_and_lists(ready):
         cur = conn.cursor()
         names = lambda t: {r[0] for r in cur.execute(f"SELECT [Name] FROM [{t}]").fetchall()}
         assert names("T_Invoice_PaymentMethod") == {"ACH", "Check", "Cash", "Credit Card", "Debit Card", "Website"}
-        assert names("T_Invoice_ProductType") == {"Parts", "Service"}
+        assert names("T_Invoice_ProductType") == {"Parts", "Service", "Product"}
         assert names("T_Shipping_PackageType") == {"Panel", "Framing", "Glass", "Hardware"}
     finally:
         conn.close()

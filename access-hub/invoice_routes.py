@@ -163,6 +163,16 @@ def _run(fn, invoice_id: Optional[int] = None, *, drop_on_missing: bool = True):
         raise
 
 
+def _visible(row: dict, who: dict) -> dict:
+    """Admin notes are the owner's: everyone else gets the invoice without them."""
+    return row if who.get("owner") else {k: v for k, v in row.items() if k != "admin_notes"}
+
+
+def _owner_only_fields(values: dict, who: dict) -> None:
+    if "admin_notes" in values and not who.get("owner"):          # even an empty value would wipe the owner's text
+        raise _err(403, "owner_only", "Only the owner can write admin notes.")
+
+
 def _filters(q, invoice_type, status, date_from, date_to, inquiry_id, number, customer_q, job_q, notes) -> dict:
     return dict(q=q, invoice_type=invoice_type, status=status, date_from=date_from, date_to=date_to, inquiry_id=inquiry_id, number=number,
                 customer_q=customer_q, job_q=job_q, notes=notes)
@@ -171,11 +181,12 @@ def _filters(q, invoice_type, status, date_from, date_to, inquiry_id, number, cu
 @router.get("")
 def list_invoices(q: str = "", invoice_type: str = TYPE, status: str = STATUS, date_from: str = DATE, date_to: str = DATE,
                   inquiry_id: Optional[int] = None, sort: str = "date", desc: bool = True, page: int = Query(1, ge=1),
-                  page_size: int = Query(50, ge=1, le=2000), number: str = "", customer_q: str = "", job_q: str = "", notes: str = ""):
+                  page_size: int = Query(50, ge=1, le=2000), number: str = "", customer_q: str = "", job_q: str = "", notes: str = "",
+                  who: dict = Depends(_GUARD)):
     st = mirror_store()
     f = _filters(q, invoice_type, status, date_from, date_to, inquiry_id, number, customer_q, job_q, notes)
     res = st.list_invoices(**f, sort=sort, desc=desc, page=page, page_size=page_size)
-    return {"items": res["items"], "total": res["total"], "page": page, "page_size": page_size, "counts": st.invoice_type_counts(**f),
+    return {"items": [_visible(r, who) for r in res["items"]], "total": res["total"], "page": page, "page_size": page_size, "counts": st.invoice_type_counts(**f),
             "synced_at": st.get_meta("invoices_synced_at"), "missing": st.get_meta("invoice_tables_missing") or []}
 
 
@@ -309,11 +320,12 @@ def _payment_log_rows(f: dict, strict: bool = True) -> tuple:
 
 @router.get("/payments-log")
 def payments_log(q: str = "", invoice_type: str = TYPE, status: str = STATUS, date_from: str = DATE, date_to: str = DATE,
-                 inquiry_id: Optional[int] = None, number: str = "", customer_q: str = "", job_q: str = "", notes: str = ""):
+                 inquiry_id: Optional[int] = None, number: str = "", customer_q: str = "", job_q: str = "", notes: str = "",
+                 who: dict = Depends(_GUARD)):
     """The Invoice Payment Log as a table on the screen (the same rows as the export), newest payment first."""
     rows, matched = _payment_log_rows(_filters(q, invoice_type, status, date_from, date_to, inquiry_id, number, customer_q, job_q, notes), strict=False)
     rows.sort(key=lambda r: (r.get("paid_on") or "", r.get("invoice_date") or ""), reverse=True)
-    return {"items": [{**r, "total_due": float(rules.dec(r.get("total_due")) or 0), "paid": r.get("paid")} for r in rows], "total": len(rows), "matched": matched}
+    return {"items": [{**_visible(r, who), "total_due": float(rules.dec(r.get("total_due")) or 0), "paid": r.get("paid")} for r in rows], "total": len(rows), "matched": matched}
 
 
 @router.get("/export-payment-log")
@@ -514,8 +526,9 @@ def delete_package(inquiry_id: int, package_id: int):
     return {"deleted": package_id, **job_packages(inquiry_id)}
 
 
-def _card(row: dict, lines: list) -> dict:
+def _card(row: dict, lines: list, who: dict) -> dict:
     st, look = mirror_store(), _lookups()
+    row = _visible(row, who)
     contact = st.get_contact(row["bill_to_id"]) if row.get("bill_to_id") else None
     return {**row, "lines": lines, "totals": _money_out(rules.shown_totals(row.get("invoice_type"), row, lines)),
             "tax_notice": rules.tax_notice((contact or {}).get("tax_status"), look.get("tax_statuses", [])),
@@ -523,31 +536,33 @@ def _card(row: dict, lines: list) -> dict:
 
 
 @router.get("/{invoice_id}")
-def get_invoice(invoice_id: int):
+def get_invoice(invoice_id: int, who: dict = Depends(_GUARD)):
     st = mirror_store()
     lines = _run(lambda: ia.list_lines(invoice_id), invoice_id, drop_on_missing=False)
     row = st.get_invoice(invoice_id)
     if row is None:
         row = _store(_enrich(_run(lambda: ia.require_invoice(invoice_id), invoice_id, drop_on_missing=False)))
-    return _card(row, lines)
+    return _card(row, lines, who)
 
 
 @router.post("")
-def add_invoice(body: InvoiceCreate):
+def add_invoice(body: InvoiceCreate, who: dict = Depends(_GUARD)):
+    _owner_only_fields(body.values, who)
     row, lines = _run(lambda: ia.create_invoice(body.values, body.lines, cfg=_cfg()))
-    return _card(_store(_enrich(_settle(row, lines))), lines)
+    return _card(_store(_enrich(_settle(row, lines))), lines, who)
 
 
 @router.put("/{invoice_id}")
 def save_invoice(invoice_id: int, body: InvoiceSave, who: dict = Depends(_GUARD)):
     if body.revise and not who.get("owner"):          # changing a printed or paid invoice is the owner's; the button is hidden for others, this is the real check
         raise _err(403, "owner_only", "Only the owner can change a printed or paid invoice as a new revision.")
+    _owner_only_fields(body.values, who)
     old = mirror_store().get_invoice(invoice_id) or {}
     row, lines = _run(lambda: ia.save_invoice(invoice_id, body.values, body.lines, expected_modified=body.expected_modified, removed=body.removed, cfg=_cfg(), revise=body.revise),
                       invoice_id, drop_on_missing=False)
     if body.revise and row.get("revision") != old.get("revision"):
         row = _after_revision(row)
-    return _card(_store(_enrich(_settle(row, lines)), old.get("inquiry_id")), lines)
+    return _card(_store(_enrich(_settle(row, lines)), old.get("inquiry_id")), lines, who)
 
 
 @router.get("/{invoice_id}/references")

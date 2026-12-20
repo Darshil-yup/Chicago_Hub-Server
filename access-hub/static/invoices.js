@@ -33,20 +33,18 @@
   }
   var GROUPS = [
     ["Invoice", [["invoice_type", "Type", "type"], ["invoice_no", "Invoice number", "number"], ["invoice_date", "Invoice date", "date"],
-                 ["status", "Status", "status"], ["ship_via", "Ship via", "ship_vias"], ["freight_terms", "Freight terms", "ship_terms"],
-                 ["product_type", "Product type", "product_types"]]],
+                 ["status", "Status", "status"], ["customer_po", "Customer PO"], ["product_type", "Product type", "product_types"]]],
     ["Customer and job", [["inquiry_id", "Job", "jobs"], ["bill_to_id", "Bill to", "contacts"], ["ship_to_id", "Ship to (blank = bill to)", "contacts"],
-                          ["attention", "Attention"], ["customer_po", "Customer PO"], ["project_line1", "Project (line 1)"],
-                          ["project_line2", "Project (line 2)"], ["project_line3", "Project (line 3)"]]],
+                          ["attention", "Attention"]]],
     ["Terms and payment", [["payment_terms", "Payment terms", "payment_terms"], ["validity", "Validity (e.g. 15 Days)"], ["expiry_date", "Expiry date", "date"],
                            ["allowed_payment_methods", "Allowed payment methods", "multi"], ["used_payment_method", "Used payment method", "payment_methods"],
                            ["qb_invoice_no", "QuickBooks invoice no."], ["qb_invoice_date", "QuickBooks invoice date", "date"],
                            ["auto_reminder", "Send automatic reminder", "flag"]]],
-    ["Shipping", [["shipping_agent", "Shipping agent"], ["shipping_company", "Trucking company"], ["shipping_quote", "Quoted freight", "money"],
+    ["Shipping", [["ship_via", "Ship via", "ship_vias"], ["freight_terms", "Freight terms", "ship_terms"], ["shipping_agent", "Shipping agent"], ["shipping_company", "Trucking company"], ["shipping_quote", "Quoted freight", "money"],
                   ["ship_date", "Ship date", "date"], ["bol_no", "BOL no."], ["tracking_no", "Tracking no."]]],
     ["Project specification (printed on the Install Cover)", [["spec_configuration", "Configuration"], ["spec_finish", "Finish"], ["spec_frame", "Frame type"],
                   ["spec_panel", "Panel type"], ["spec_sill", "Sill type"], ["spec_glass", "Glass type"], ["installed_by", "Installed by"]]],
-    ["Notes", [["notes", "Notes (printed)", "area"]]],
+    ["Notes", [["notes", "Notes (printed)", "area"], ["admin_notes", "Admin notes (owner only, never printed)", "area"]]],
     ["Amounts", [["freight_cost", "Freight cost", "money"], ["freight_markup", "Freight mark-up %", "money"], ["tax_state", "State tax %", "money"],
                  ["tax_county", "County tax %", "money"], ["tax_district", "District tax %", "money"],
                  ["tax_amount", "Sales tax amount (blank = worked out from the rates)", "money"], ["deposit_percent", "Deposit % (blank = 50)", "money", "deposit"],
@@ -56,7 +54,7 @@
   var LISTS = { jobs: 1, contacts: 1 };
   var PICKS = { ship_vias: 1, ship_terms: 1, product_types: 1, payment_methods: 1, payment_terms: 1 };   /* a typed box with suggestions: a value not in the list is still allowed */
   var ENRICHED = { inquiry_id: "job", bill_to_id: "customer", ship_to_id: "ship_to" };
-  var LINE_KEYS = ["qty", "description", "unit_price", "notes"];
+  var LINE_KEYS = ["product_type", "qty", "description", "unit_price", "notes"];
   var LINE_NUM = { qty: 1, unit_price: 1 };
   var timer;
 
@@ -439,7 +437,7 @@
       ": only its status and notes can change. Edit it as a new revision to change anything else."));
     GROUPS.forEach(function (g) {
       var bx = box(g[0]), grid = el("div", { "class": "iv-grid" });
-      g[1].forEach(function (f) { grid.appendChild(fieldEl(c, f, errors, draft, form, locked)); });
+      g[1].filter(function (f) { return shown(c, f[0]); }).forEach(function (f) { grid.appendChild(fieldEl(c, f, errors, draft, form, locked)); });
       bx.appendChild(grid);
       if (g[0] === "Amounts" && c.tax_notice) bx.appendChild(el("p", { "class": "iv-note" }, c.tax_notice + " (information only: the tax amount is typed)."));
       body.appendChild(bx);
@@ -530,6 +528,12 @@
     sel.style.display = "none"; q.value = label();
     sel.parentNode.insertBefore(box, sel); box.appendChild(q); box.appendChild(list);
   }
+  /* Admin notes are the owner's. A new invoice has no payment yet, so it has no used payment method (a card draft already carries one and keeps it). */
+  function shown(c, key) {
+    if (key === "admin_notes") return st.owner;
+    if (key === "used_payment_method") return !!c.id || !!c.used_payment_method;
+    return true;
+  }
   function fieldEl(c, f, errs, draft, form, locked) {
     var key = f[0], kind = f[2] || "text", id = "iv-f-" + key, wrap = el("div", { "class": "iv-field" + (kind === "area" ? " wide" : ""), "data-key": key });
     var start = kind === "date" ? day(c[key]) : sval(c[key]), val = draft && draft[key] != null ? draft[key] : start, input;
@@ -576,7 +580,7 @@
     }
     input.dataset.start = start; input.dataset.kind = kind;
     if (f[3]) wrap.dataset.only = f[3];
-    if (locked && key !== "status" && key !== "notes") input.disabled = true;
+    if (locked && key !== "status" && key !== "notes" && key !== "admin_notes") input.disabled = true;
     if (input.tagName === "SELECT" && input.options.length && input.options[0].value === "" && (LISTS[kind] || PICKS[kind] || kind === "flag"))
       input.options[0].text = kind === "flag" ? "(not set)" : key === "inquiry_id" || key === "bill_to_id" ? "Choose..." : "(none)";     // empty = nothing chosen
     form[key] = input;
@@ -617,7 +621,7 @@
   function linesBox(errs, locked) {
     var b = box("Lines"), wrap = el("div", { "class": "iv-lines-wrap" }), table = el("table", { "class": "dsheet iv-lines" });
     var thead = el("thead", {}), hr = el("tr", {});
-    ["#", "Qty", "Description", "Unit price", "Amount", "Notes", ""].forEach(function (t) { hr.appendChild(el("th", {}, t)); });
+    ["#", "Product type", "Qty", "Description", "Unit price", "Amount", "Notes", ""].forEach(function (t) { hr.appendChild(el("th", {}, t)); });
     thead.appendChild(hr); table.appendChild(thead);
     st.linesBody = el("tbody", {}); table.appendChild(st.linesBody);
     wrap.appendChild(table); b.appendChild(wrap);
@@ -632,7 +636,7 @@
     var body = st.linesBody;
     body.textContent = "";
     if (!st.lines.length) {
-      var tr = el("tr", {}); tr.appendChild(el("td", { colspan: "7", "class": "iv-lbl" }, "No lines yet.")); body.appendChild(tr);
+      var tr = el("tr", {}); tr.appendChild(el("td", { colspan: "8", "class": "iv-lbl" }, "No lines yet.")); body.appendChild(tr);
     }
     st.lines.forEach(function (ln, i) { body.appendChild(lineRow(ln, i)); });
     st.lines.forEach(function (ln) { if (ln.ctl) { grow(ln.ctl.description); grow(ln.ctl.notes); } });
@@ -682,6 +686,12 @@
       tr.appendChild(td);
     }
     tr.appendChild(el("td", { "class": "rs" }, String(n)));
+    ctl.product_type = el("select", { "class": "ctl", "aria-label": "Product type, line " + n });     // the Access list; a saved value that left the list stays
+    var kinds = ((st.look && st.look.product_types) || []).map(function (o) { return o.name; });
+    if (c.product_type && kinds.indexOf(c.product_type) < 0) kinds.push(c.product_type);
+    [""].concat(kinds).forEach(function (name) { ctl.product_type.appendChild(el("option", { value: name }, name)); });
+    ctl.product_type.value = c.product_type || "";
+    cell(ctl.product_type, "product_type");
     ctl.qty = cellInput("number", c.qty, "Quantity, line " + n); ctl.qty.setAttribute("step", "any"); cell(ctl.qty, "qty", "iv-num");
     ctl.description = growCell(el("textarea", { "class": "ctl", "aria-label": "Description, line " + n })); ctl.description.value = c.description;
     cell(ctl.description, "description");
@@ -742,8 +752,9 @@
   }
   function removeLine(i) { if (st.busy) return; if (st.lines[i].id) st.removed.push(st.lines[i].id); st.lines.splice(i, 1); st.lineErrs = null; renderLines(); }
   function addLine() {
-    var blank = { qty: "", description: "", unit_price: "", notes: "" };
-    st.lines.push({ id: null, pos: -1, start: blank, cur: JSON.parse(JSON.stringify(blank)), ctl: null });
+    var blank = { product_type: "", qty: "", description: "", unit_price: "", notes: "" };
+    var head = st.form && st.form.product_type && st.form.product_type.value;      // a new line starts as the invoice's product type
+    st.lines.push({ id: null, pos: -1, start: blank, cur: Object.assign(JSON.parse(JSON.stringify(blank)), { product_type: head || "" }), ctl: null });
     renderLines();
     st.lines[st.lines.length - 1].ctl.qty.focus();
   }
@@ -845,6 +856,9 @@
     Object.keys(st.form).forEach(function (k) {
       var inp = st.form[k], v = inp.value, was = inp.dataset.start;  // the field's own starting value, so an untouched field is never sent
       if (c.id ? v !== was : String(v).trim() !== "") { values[k] = typed(inp.dataset.kind, v); n += 1; }
+    });
+    if (!c.id) ["project_line1", "project_line2", "project_line3"].forEach(function (k) {   // no box on the card any more; a draft (deposit, final) still carries them
+      if (String(c[k] || "").trim() !== "") { values[k] = c[k]; n += 1; }
     });
     return n ? values : null;
   }

@@ -129,9 +129,9 @@ def payment_from_access(r) -> dict:
 
 
 def missing_tables(conn) -> list:
-    """The tables that are not there, and the columns of T_Invoices / T_InvoicePayments the 1.6.30 database upgrade adds (as 'Table.Column')."""
+    """The tables that are not there, and the columns of T_Invoices / T_InvoiceLines / T_InvoicePayments the 1.6.30 database upgrade adds (as 'Table.Column')."""
     out = [t for t in TABLES if not any(True for _ in conn.cursor().tables(table=t, tableType="TABLE"))]
-    for table, cols in ((INV, rules.NEW_COLUMNS), (PAYS, rules.NEW_PAYMENT_COLUMNS)):
+    for table, cols in ((INV, rules.NEW_COLUMNS), (LINES, rules.NEW_LINE_COLUMNS), (PAYS, rules.NEW_PAYMENT_COLUMNS)):
         if table not in out:
             have = {r.column_name.lower() for r in conn.cursor().columns(table=table)}
             out += [f"{table}.{c}" for c in cols if c.lower() not in have]

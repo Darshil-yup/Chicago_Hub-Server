@@ -164,7 +164,7 @@ def test_drafts_from_a_job_and_from_a_deposit():
                           D("31034.21"), cfg, "50715", date(2026, 11, 23), card=True)
     assert (f["invoice_type"], f["used_payment_method"], f["invoice_no"], f["previous_payments"], f["customer_po"], f["cc_percent"], f["cc_fixed"]) == \
         ("Final", "Credit Card", "50715", 31034.21, "EG-160", 3.4, 0.3)
-    assert f["lines"] == [{"qty": None, "description": "Lump sum", "unit_price": 61692.42, "notes": None}] and "tax_amount" not in f
+    assert f["lines"] == [{"qty": None, "description": "Lump sum", "unit_price": 61692.42, "notes": None, "product_type": None}] and "tax_amount" not in f
 
 
 def test_pdf_path_files_by_customer_date_number_and_project():

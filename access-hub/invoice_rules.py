@@ -28,7 +28,7 @@ DEPOSIT, FINAL, PLAIN, QUOTE = "Deposit", "Final", "Invoice", "Quote"
 PENDING, PARTIAL, PAID, VOID = "Pending", "Paid Partial", "Paid in Full", "Void"
 TYPE_ROLES, STATUS_ROLES = (DEPOSIT, FINAL, PLAIN, QUOTE), (PENDING, PARTIAL, PAID, VOID)
 LEGACY_STATUS = {"draft": PENDING, "issued": PENDING, "paid": PAID}      # the words of 1.6.0 to 1.6.29, read as the workbook's (by role)
-LOCKED_EDITABLE = ("status", "notes", "issued_on")      # all a locked invoice still lets you change (issued_on: Reopen clears it)
+LOCKED_EDITABLE = ("status", "notes", "admin_notes", "issued_on")      # all a locked invoice still lets you change (issued_on: Reopen clears it)
 DEFAULT_SHIP_VIA = "Will-Call"
 
 # The catalog: the types, statuses and status changes the Hub follows. use() replaces it with what T_Invoice_Types, T_Invoice_Statuses and
@@ -156,11 +156,13 @@ FIELDS = [
     ("spec_configuration", "Spec_Configuration", "text", 100), ("spec_finish", "Spec_Finish", "text", 100),
     ("spec_frame", "Spec_Frame_Type", "text", 100), ("spec_panel", "Spec_Panel_Type", "text", 100), ("spec_sill", "Spec_Sill_Type", "text", 100),
     ("spec_glass", "Spec_Glass_Type", "text", 100), ("installed_by", "Installed_By", "text", 100),
+    ("admin_notes", "Admin_Notes", "text", None),       # the owner's own notes: never printed, never shown to anyone else (invoice_routes)
 ]
 NEW_COLUMNS = [f[1] for f in FIELDS[FIELDS.index(("notes", "Notes", "text", None)) + 2:]]   # what an Access file upgraded before 1.6.30 does not have
 COMPUTED = [("subtotal", "Subtotal"), ("freight_billed", "FreightBilled"), ("cc_charge", "CCCharge"), ("total_due", "TotalDue")]
 LINE_FIELDS = [("qty", "Qty", "number", None), ("description", "Description", "text", None), ("unit_price", "Unit_Price", "money", None),
-               ("notes", "Notes", "text", None)]
+               ("notes", "Notes", "text", None), ("product_type", "Product_Type", "text", 30)]
+NEW_LINE_COLUMNS = ["Product_Type"]
 PAYMENT_FIELDS = [("inquiry_id", "Inquiry_ID", "lookup", None), ("invoice_id", "Invoice_ID", "lookup", None), ("pay_date", "Pay_Date", "date", None),
                   ("amount", "Amount", "money", None), ("reference", "Reference", "text", 255), ("method", "Pay_Method", "text", 30)]
 NEW_PAYMENT_COLUMNS = ["Pay_Method"]
