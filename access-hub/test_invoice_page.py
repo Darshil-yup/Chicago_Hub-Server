@@ -182,7 +182,7 @@ def test_the_card_can_reopen_a_printed_invoice_and_a_payment_always_names_its_in
     assert "Reopen to edit" in js and "function reopen" in js and 'issued_on: ""' in js and "Set it back to Draft" not in js
     assert 'nameFor(CAT.statuses, "Pending")' in js and 'status: "Draft"' not in js                                  # a new invoice starts Pending
     assert "datalist" not in js.split("function partPicker")[0] and "function grow" in js and 'rows: "2"' not in js     # pick lists are drop-downs; line text cells grow
-    assert js.index('"Notes") body.appendChild(linesBox') > 0 and js.index('["Notes", [["notes"') < js.index('["Amounts", [')          # header, notes, lines, then the money
+    assert js.index('["Shipping", [') < js.index('["Notes", [["notes"') < js.index('["Amounts", [') and 'g[0] === "Shipping"' in js and "body.appendChild(linesBox(errors, locked))" in js          # header, customer, terms, record payment, shipping, lines, notes, then the money
     assert "function searchable" in js and "> 15) searchable(input)" in js and "#iv-modal .iv-combo-list" in (HERE / "static" / "hub.css").read_text(encoding="utf-8")
     assert "function helpDialog" in js and '"About the fields"' in js and "list.addEventListener(\"mousedown\"" in js and '"(none)"' in js
     import re as _re
@@ -202,7 +202,10 @@ def test_the_card_edits_a_locked_invoice_as_a_revision_and_the_page_has_payments
         assert f'id="iv-tab-{view}"' in html and f'id="iv-view-{view}"' in html
     assert js.count("The payments could not be listed.") == 1 and "function unknownText" in js
     assert "c.id && locked && st.owner" in js and "iv-pay-more" in js and "function buildSteps" in js and "STEP_REQUIRED" in js and 'aria-label": "Invoice sections"' in js and "Next section" in js and "it.bx.hidden = k !== cur" in js     # the section stepper shows one section at a time
-    assert "blank.payment_terms = net15.name" in js     # a new invoice starts on the 15-day payment term when the list has one
+    assert "blank.payment_terms = same ? same.name" in js and '"Net " + days' in js     # a new invoice starts on Net 15 (the Access setting) or the list's own 15-day term
+    sec = [g for g in ("Invoice", "Customer and job", "Terms and payment", "Record payment", "Shipping", "Notes", "Project specification", "Amounts")]
+    pos = [js.index('["' + g) for g in sec]
+    assert pos == sorted(pos) and "function recordPayment" in js and "function taxHelpers" in js and "Book total (amount due)" in js and "Total tax %" in js     # the client's section order, the tax total and the book total
     inv = js[js.index('["Invoice", ['):js.index('["Customer and job"')]; ship = js[js.index('["Shipping", ['):js.index('["Project specification')]
     assert '"customer_po"' in inv and '"product_type"' in inv and '"ship_via"' not in inv and '"freight_terms"' not in inv     # Customer PO is on Invoice; Ship via and Freight terms moved to Shipping
     assert '"ship_via"' in ship and '"freight_terms"' in ship and '["admin_notes", "Admin notes' in js and "if (key === \"admin_notes\") return st.owner" in js

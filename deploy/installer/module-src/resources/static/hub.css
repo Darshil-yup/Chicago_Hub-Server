@@ -632,3 +632,4 @@ html { scroll-behavior: smooth; }
   #iv-modal .iv-steps-side { flex-direction:row; justify-content:space-between; align-items:center; min-width:0; }
   #iv-modal .iv-prog { flex:1; margin:0 var(--sp-2); }
 }
+#iv-modal .iv-ro { display:block; padding:8px 0; font-weight:600; }

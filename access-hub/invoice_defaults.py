@@ -26,7 +26,7 @@ NMFC_ITEMS = [("Panel", "34265", "ALUMINUM DOORS NOI CRATED", "Door"), ("Framing
 
 # T_Hub_Settings rows the rules read besides the card fee, freight mark-up, number suggestion and company header (those are in invoice_rules.SETTINGS).
 SETTINGS = [("invoice_default_ship_via", "Will-Call"), ("invoice_deposit_percent", "50"), ("invoice_over_length", "96"), ("invoice_extreme_length", "144"),
-            ("invoice_quote_validity", "Quote validity 15 days")]
+            ("invoice_quote_validity", "Quote validity 15 days"), ("invoice_default_terms_days", "15")]
 
 # T_Invoice_FieldHelp: Field_Key -> the text the "i" button shows.
 HELP = {
@@ -88,5 +88,5 @@ HELP = {
  "pay_date": "The day the money was received.",
  "pay_amount": "How much was received. Never enter card or bank numbers anywhere.",
  "pay_method": "How it was paid (ACH, Check, Cash, Credit Card, Debit Card, Website).",
- "pay_reference": "A check number or a short note to find the payment again. Recording a payment sets this invoice's status."
+ "pay_reference": "The transaction reference: a check number or a short note to find the payment again. Recording a payment sets this invoice's status."
 }

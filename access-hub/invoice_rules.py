@@ -129,7 +129,8 @@ SETTINGS = {"invoice_cc_percent": ("cc_percent", Decimal("3.4")), "invoice_cc_fi
             "invoice_company_header": ("company_header", COMPANY_HEADER),
             "invoice_default_ship_via": ("default_ship_via", DEFAULT_SHIP_VIA), "invoice_deposit_percent": ("deposit_percent", Decimal("50")),
             "invoice_over_length": ("over_length", Decimal("96")), "invoice_extreme_length": ("extreme_length", Decimal("144")),
-            "invoice_quote_validity": ("quote_validity", "Quote validity 15 days")}
+            "invoice_quote_validity": ("quote_validity", "Quote validity 15 days"),
+            "invoice_default_terms_days": ("default_terms_days", Decimal("15"))}      # a new invoice starts on "Net <days>" (the meeting: 15 days)
 
 # (api key, Access column, kind, max length or None). kinds: lookup (positive id), type, text, date, money, number, percent, status
 FIELDS = [

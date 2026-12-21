@@ -208,7 +208,7 @@ def lookups(who: dict = Depends(_GUARD)):
     rule_lists = ("types", "statuses", "status_flow", "freight_generic", "freight_rows", "nmfc_items")      # the Hub applies these itself; the page gets the catalog
     return {**{k: v for k, v in look.items() if k not in rule_lists + ("help",)}, "is_owner": bool(who.get("owner")), "catalog": rules.catalog(), "unknown_names": unknown, "help": rules.help_texts(look.get("help")),
             "settings": {"cc_percent": float(cfg["cc_percent"]), "cc_fixed": float(cfg["cc_fixed"]), "freight_markup": float(cfg["freight_markup"]),
-                         "suggest_number": cfg["suggest_number"], "deposit_percent": float(cfg["deposit_percent"]), "default_ship_via": cfg["default_ship_via"]},
+                         "suggest_number": cfg["suggest_number"], "deposit_percent": float(cfg["deposit_percent"]), "default_ship_via": cfg["default_ship_via"], "default_terms_days": int(cfg["default_terms_days"])},
             "synced_at": st.get_meta("invoices_synced_at"), "missing": st.get_meta("invoice_tables_missing") or []}
 
 

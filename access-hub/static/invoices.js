@@ -37,18 +37,19 @@
     ["Customer and job", [["inquiry_id", "Job", "jobs"], ["bill_to_id", "Bill to", "contacts"], ["ship_to_id", "Ship to (blank = bill to)", "contacts"],
                           ["attention", "Attention"]]],
     ["Terms and payment", [["payment_terms", "Payment terms", "payment_terms"], ["validity", "Validity (e.g. 15 Days)"], ["expiry_date", "Expiry date", "date"],
-                           ["allowed_payment_methods", "Allowed payment methods", "multi"], ["used_payment_method", "Used payment method", "payment_methods"],
-                           ["qb_invoice_no", "QuickBooks invoice no."], ["qb_invoice_date", "QuickBooks invoice date", "date"],
+                           ["allowed_payment_methods", "Allowed payment methods", "multi"],
                            ["auto_reminder", "Send automatic reminder", "flag"], ["reminder_days", "Remind every (days)", "money"], ["reminder_mailbox", "Reminder mailbox"]]],
+    ["Record payment", [["used_payment_method", "Used payment method", "payment_methods"], ["qb_invoice_no", "QuickBooks invoice no."],
+                        ["qb_invoice_date", "QuickBooks invoice date", "date"], ["previous_payments", "Previous payments", "money", "final"]]],
     ["Shipping", [["ship_via", "Ship via", "ship_vias"], ["freight_terms", "Freight terms", "ship_terms"], ["shipping_agent", "Shipping agent"], ["shipping_company", "Trucking company"], ["shipping_quote", "Quoted freight", "money"],
                   ["ship_date", "Ship date", "date"], ["bol_no", "BOL no."], ["tracking_no", "Tracking no."]]],
+    ["Notes", [["notes", "Notes (printed)", "area"], ["admin_notes", "Admin notes (owner only, never printed)", "area"]]],
     ["Project specification (printed on the Install Cover)", [["spec_configuration", "Configuration"], ["spec_finish", "Finish"], ["spec_frame", "Frame type"],
                   ["spec_panel", "Panel type"], ["spec_sill", "Sill type"], ["spec_glass", "Glass type"], ["installed_by", "Installed by"]]],
-    ["Notes", [["notes", "Notes (printed)", "area"], ["admin_notes", "Admin notes (owner only, never printed)", "area"]]],
     ["Amounts", [["freight_cost", "Freight cost", "money"], ["freight_markup", "Freight mark-up %", "money"], ["tax_state", "State tax %", "money"],
                  ["tax_county", "County tax %", "money"], ["tax_district", "District tax %", "money"],
                  ["tax_amount", "Sales tax amount (blank = worked out from the rates)", "money"], ["deposit_percent", "Deposit % (blank = 50)", "money", "deposit"],
-                 ["non_taxable", "Non-taxable amount", "money"], ["previous_payments", "Previous payments", "money", "final"],
+                 ["non_taxable", "Non-taxable amount", "money"],
                  ["cc_percent", "Card fee %", "money", "card"], ["cc_fixed", "Card fixed fee", "money", "card"]]]
   ];
   var LISTS = { jobs: 1, contacts: 1 };
@@ -302,8 +303,11 @@
     modal.focus();
     var blank = { invoice_type: nameFor(CAT.types, "Final"), status: nameFor(CAT.statuses, "Pending"), invoice_date: today(), ship_via: st.look && st.look.settings && st.look.settings.default_ship_via || "Will-Call",
                   freight_markup: st.look && st.look.settings ? st.look.settings.freight_markup : 15, lines: [] };
-    var net15 = ((st.look && st.look.payment_terms) || []).filter(function (o) { return /\b15\b/.test(o.name); })[0];   // the meeting: payment terms default to 15 days
-    if (net15) blank.payment_terms = net15.name;
+    var days = Number(st.look && st.look.settings && st.look.settings.default_terms_days) || 0;     // payment terms start at "Net 15" (the Access setting invoice_default_terms_days)
+    if (days > 0) {
+      var same = ((st.look && st.look.payment_terms) || []).filter(function (o) { return new RegExp("(^|\\D)" + days + "(\\D|$)").test(o.name) && /net|day/i.test(o.name); })[0];
+      blank.payment_terms = same ? same.name : "Net " + days;
+    }
     (id ? api("GET", API + "/" + id) : Promise.resolve(draft || blank)).then(function (c) {
       if (seq !== st.seq) return;
       renderCard(c, null, null);
@@ -322,9 +326,9 @@
   var HELP = {};                       // field key -> what the "i" button says; the texts live in Access (T_Invoice_FieldHelp), /lookups sends them
 
   var HELP_EXTRA = [["Lines", [["line_qty", "Qty"], ["line_description", "Description"], ["line_unit_price", "Unit price"], ["line_notes", "Notes"]]],
-                    ["Payments (on a saved invoice)", [["pay_date", "Payment date"], ["pay_amount", "Payment amount"], ["pay_method", "Payment method"], ["pay_reference", "Payment reference"]]]];
+                    ["Payments (on a saved invoice)", [["pay_date", "Payment date"], ["pay_amount", "Payment amount"], ["pay_method", "Payment method"], ["pay_reference", "Transaction reference"]]]];
   var HELP_LABELS = { "Quantity": "line_qty", "Description": "line_description", "Unit price": "line_unit_price", "Notes": "line_notes",
-                      "Payment date": "pay_date", "Payment amount": "pay_amount", "Payment method": "pay_method", "Payment reference": "pay_reference" };
+                      "Payment date": "pay_date", "Payment amount": "pay_amount", "Payment method": "pay_method", "Transaction reference": "pay_reference" };
   function helpKey(t) {
     var f = t.closest && t.closest(".iv-field");
     return f && f.getAttribute("data-key") || HELP_LABELS[String(t.getAttribute && t.getAttribute("aria-label") || "").split(",")[0]] || "";
@@ -354,7 +358,7 @@
     d.appendChild(row); d.showModal();
   }
   /* ---------- the section stepper above the card: one dot per box, a check when it is done, an amber mark when a required field is missing ---------- */
-  var STEP_NAMES = { "Customer and job": "Customer", "Terms and payment": "Terms", "Payments for this job": "Payments", "Packages and crates": "Packages" };
+  var STEP_NAMES = { "Customer and job": "Customer", "Terms and payment": "Terms", "Record payment": "Payment", "Packages and crates": "Packages" };
   var STEP_REQUIRED = { "Invoice": ["invoice_type", "invoice_no", "invoice_date"], "Customer and job": ["inquiry_id", "bill_to_id"] };   // the same fields the Hub needs to save
   function buildSteps(c, body, form) {
     var nav = el("nav", { "class": "iv-steps", "aria-label": "Invoice sections" }), list = el("ol", {}), items = [], cur = 0;
@@ -415,9 +419,25 @@
     return nav;
   }
   function box(title) { var b = el("section", { "class": "iv-box" }); b.appendChild(el("h4", {}, title)); return b; }
+  /* The Record payment section: the payment fields above and, on a saved invoice, the payments received for the job (date, amount, method and the transaction reference). */
+  function recordPayment(c, bx) {
+    if (!(c.id && c.inquiry_id)) { bx.appendChild(el("p", { "class": "iv-lbl" }, "Payments received are recorded here once the invoice is saved.")); return; }
+    var pb = paymentsBox(c);
+    [].slice.call(pb.childNodes, 1).forEach(function (n) { bx.appendChild(n); });      // its heading is this section's own
+  }
+  /* Under the three tax rates: their sum (as the client asked) and a button that charges no sales tax at all (a typed tax amount of 0 wins). */
+  function taxHelpers(bx) {
+    var grid = bx.querySelector(".iv-grid"), dist = grid.querySelector('[data-key="tax_district"]'), amt = grid.querySelector('[data-key="tax_amount"]');
+    st.taxPctEl = el("output", { "class": "iv-ro", id: "iv-taxpct" });
+    var w = el("div", { "class": "iv-field" }); w.appendChild(el("label", { "for": "iv-taxpct" }, "Total tax %")); w.appendChild(st.taxPctEl); dist.after(w);
+    st.taxBtn = btn("", "btn sm ghost", function () {
+      var f = st.form.tax_amount; f.value = f.value.trim() === "0" ? "" : "0"; f.dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    var t = el("div", { "class": "iv-field" }); t.appendChild(el("label", {}, "Sales tax")); t.appendChild(st.taxBtn); amt.after(t);
+  }
   function renderCard(c, errors, draft) {
     var modal = $("iv-modal"), form = {}, locked = !!c.locked && !c.revising;
-    modal.textContent = ""; st.form = null; st.cur = c; st.refreshSteps = null; st.stepShow = null; st.stepSync = null; st.backBtn = null; st.nextBtn = null; st.dueEl = null;
+    modal.textContent = ""; st.form = null; st.cur = c; st.refreshSteps = null; st.stepShow = null; st.stepSync = null; st.backBtn = null; st.nextBtn = null; st.dueEl = null; st.taxPctEl = null; st.taxBtn = null;
     if (!draft) { st.lines = (c.lines || []).map(lineState); st.removed = []; }
     var head = el("div", { "class": "modal-head" }), h = el("h3", { id: "iv-title" }, c.invoice_no || "New invoice");
     if (c.invoice_type) h.appendChild(el("span", { "class": "schip synced" }, c.invoice_type));
@@ -439,13 +459,15 @@
       var bx = box(g[0]), grid = el("div", { "class": "iv-grid" });
       g[1].filter(function (f) { return shown(c, f[0]); }).forEach(function (f) { grid.appendChild(fieldEl(c, f, errors, draft, form, locked)); });
       bx.appendChild(grid);
+      if (g[0] === "Record payment") recordPayment(c, bx);
       if (g[0] === "Amounts" && c.tax_notice) bx.appendChild(el("p", { "class": "iv-note" }, c.tax_notice + " (information only: the tax amount is typed)."));
       body.appendChild(bx);
-      if (g[0] === "Notes") body.appendChild(linesBox(errors, locked));
-      if (g[0] === "Amounts") { st.totalsEl = el("div", { "class": "iv-totals", "aria-live": "polite" }); bx.appendChild(st.totalsEl); }
+      if (g[0] === "Shipping") {                                   // the lines come right after the shipping, as the client walked through the form
+        if (c.id && c.inquiry_id) body.appendChild(packagesBox(c));
+        body.appendChild(linesBox(errors, locked));
+      }
+      if (g[0] === "Amounts") { taxHelpers(bx); st.totalsEl = el("div", { "class": "iv-totals", "aria-live": "polite" }); bx.appendChild(st.totalsEl); }
     });
-    if (c.id && c.inquiry_id) body.appendChild(paymentsBox(c));
-    if (c.id && c.inquiry_id) body.appendChild(packagesBox(c));
     st.msg = el("p", { "class": "iv-msg", role: "status" }); body.appendChild(st.msg);
     var parts = [], by1 = has(c.created_by) ? " by " + c.created_by : "";
     if (c.date_created || by1) parts.push("Created" + (c.date_created ? " " + stamp(c.date_created) : "") + by1 + ".");
@@ -721,12 +743,18 @@
     var v = collect(st.form);
     if (st.cur && st.cur.id && statusRole(st.cur.status) !== "Pending" && v.tax_amount === "") v.tax_amount = "0";   // a paid or void invoice never works its tax out again
     var t = M.totals(v.invoice_type, v, st.lines.map(function (ln) { return ln.ctl ? collectLine(ln) : ln.cur; }), calcSettings());
+    if (st.taxPctEl) {
+      var rate = ["tax_state", "tax_county", "tax_district"].reduce(function (a, k) { return a + (Number(v[k]) || 0); }, 0);
+      st.taxPctEl.textContent = (Math.round(rate * 10000) / 10000) + "%";
+      var none = String(v.tax_amount).trim() === "0";
+      st.taxBtn.textContent = none ? "No sales tax. Click to charge it" : "Sales tax is charged. Click for none"; st.taxBtn.disabled = !!st.form.tax_amount.disabled;
+    }
     var pct = String(v.deposit_percent).trim() === "" ? String(st.look && st.look.settings && st.look.settings.deposit_percent || 50) : String(Number(v.deposit_percent));
     var rows = typeRole(v.invoice_type) === "Deposit"
       ? [["Project subtotal", t.subtotal], ["Freight", "TBD"], ["Sales tax", "TBD"], ["Total due (" + pct + "% deposit)", t.total_due]]
       : [["Project subtotal", t.subtotal], ["Freight billed", t.freight_billed], ["Total before tax", t.before_tax], ["Sales tax", t.tax_amount],
          ["Total after tax", t.after_tax], ["Less previous payments", -t.previous_payments]]
-        .concat(M.isCard(v) ? [["Card charge", t.cc_charge]] : []).concat([["Total due", t.total_due]]);
+        .concat(M.isCard(v) ? [["Card charge", t.cc_charge]] : []).concat([["Book total (amount due)", t.total_due]]);
     st.totalsEl.textContent = "";
     rows.forEach(function (r, i) {
       var line = el("div", { "class": "iv-trow" + (i === rows.length - 1 ? " iv-tdue" : "") });
@@ -807,11 +835,11 @@
   function paymentsBox(c) {
     var b = box("Payments for this job"), msg = el("p", { "class": "iv-err", role: "status" }), list = el("ul", { "class": "iv-pays" });
     var bal = el("p", { "class": "iv-balance", "aria-live": "polite" });
-    var date = cellInput("date", today(), "Payment date"), amount = cellInput("number", "", "Payment amount"), ref = cellInput("text", "", "Payment reference");
+    var date = cellInput("date", today(), "Payment date"), amount = cellInput("number", "", "Payment amount"), ref = cellInput("text", "", "Transaction reference");
     var method = el("select", { "class": "ctl", "aria-label": "Payment method" });
     method.appendChild(el("option", { value: "" }, "Method"));
     ((st.look && st.look.payment_methods) || []).forEach(function (o) { method.appendChild(el("option", { value: o.name }, o.name)); });
-    amount.setAttribute("step", "any"); ref.setAttribute("placeholder", "Reference (check no., note)");
+    amount.setAttribute("step", "any"); ref.setAttribute("placeholder", "Transaction reference (check no., note)");
     var add = btn("Record payment", "btn sm", function () {
       if (st.busy) return;
       var values = { inquiry_id: c.inquiry_id, invoice_id: c.id, pay_date: date.value, amount: amount.value.trim() === "" ? null : Number(amount.value), reference: ref.value, method: method.value || null };
