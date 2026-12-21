@@ -111,10 +111,11 @@ def _filters(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, descriptio
 @router.get("")
 def list_parts(q: str = "", part_type_id: Optional[int] = None, vendor_id: Optional[int] = None, finish_id: Optional[int] = None,
                cbf: str = "", vendor_part: str = "", description: str = "", discontinued: str = DISC, sort: str = "cbf",
-               desc: bool = False, page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=2000), priced: bool = False):
+               desc: bool = False, page: int = Query(1, ge=1), page_size: int = Query(50, ge=1, le=2000), priced: bool = False,
+               finish_q: str = "", finish_code: str = ""):
     st = mirror_store()
     f = _filters(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, description, discontinued, priced)
-    res = st.list_part_cards(**f, sort=sort, desc=desc, page=page, page_size=page_size)
+    res = st.list_part_cards(**f, sort=sort, desc=desc, page=page, page_size=page_size, finish_q=finish_q, finish_code=finish_code)
     return {"items": res["items"], "total": res["total"], "page": page, "page_size": page_size, "counts": st.part_type_counts(**f),
             "synced_at": st.get_meta("parts_synced_at")}
 

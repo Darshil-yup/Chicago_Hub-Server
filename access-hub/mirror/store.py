@@ -590,7 +590,7 @@ class MirrorStore:
         return self._part_out(r) if r else None
 
     @staticmethod
-    def _part_where(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, description, discontinued, priced=False) -> tuple:
+    def _part_where(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, description, discontinued, priced=False, finish_q="", finish_code="") -> tuple:
         where, args = [], []
         if priced:       # only parts that have a purchase price or a sales price
             where.append("(COALESCE(p.purchase_price, 0) > 0 OR COALESCE(p.sales_price, 0) > 0)")
@@ -598,7 +598,7 @@ class MirrorStore:
         for word in (q or "").lower().split():
             where.append("p.search_text LIKE ? ESCAPE '\\'")
             args.append(like(word))
-        for col, text in (("p.cbf_part_no", cbf), ("p.vendor_part_no", vendor_part), ("p.part_description", description)):
+        for col, text in (("p.cbf_part_no", cbf), ("p.vendor_part_no", vendor_part), ("p.part_description", description), ("p.finish", finish_q), ("p.finish_code", finish_code)):
             for word in (text or "").lower().split():
                 where.append(f"LOWER({col}) LIKE ? ESCAPE '\\'")
                 args.append(like(word))
@@ -614,8 +614,8 @@ class MirrorStore:
 
     def list_part_cards(self, q: str = "", part_type_id=None, vendor_id=None, finish_id=None, cbf: str = "", vendor_part: str = "",
                         description: str = "", discontinued: str = "no", sort: str = "cbf", desc: bool = False, page: int = 1,
-                        page_size: int = 50, priced: bool = False) -> dict:
-        where, args = self._part_where(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, description, discontinued, priced)
+                        page_size: int = 50, priced: bool = False, finish_q: str = "", finish_code: str = "") -> dict:
+        where, args = self._part_where(q, part_type_id, vendor_id, finish_id, cbf, vendor_part, description, discontinued, priced, finish_q, finish_code)
         order = _PART_SORTS.get(sort, _PART_SORTS["cbf"])
         page, page_size = max(1, int(page)), max(1, min(int(page_size), 5000))
         with self._lock:

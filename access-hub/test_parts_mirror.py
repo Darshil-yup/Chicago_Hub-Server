@@ -26,6 +26,12 @@ def test_replace_and_get_round_trip_with_types(st):
     assert got["discontinued"] is True and got["has_image"] is True and got["duplicate_number"] is False
 
 
+def test_the_invoice_picker_filters_on_finish_description_and_finish_number(st):
+    st.replace_part_cards([_row(1, "CBF-1101"), _row(2, "CBF-1102", finish="Black", finish_code="B7"), _row(3, "GLS-3001", finish="Black", finish_code="B7", part_description="Glass")])
+    ids = lambda **kw: sorted(r["id"] for r in st.list_part_cards(**kw)["items"])
+    assert ids(finish_q="black") == [2, 3] and ids(finish_code="c2") == [1] and ids(finish_q="black", description="glass") == [3] and ids(cbf="1102", finish_code="b7") == [2]
+
+
 def test_list_filters_search_sort_and_paging(st):
     st.replace_part_cards([_row(1, "CBF-1101"), _row(2, "GLS-3001", part_type_id=3, part_type="Glass", part_description="Clear glass 1/4"),
                            _row(3, "CBF-1102", discontinued=True), _row(4, "EXT-2001", vendor_id=7, vendor="Zed", vendor_part_no="E9")])

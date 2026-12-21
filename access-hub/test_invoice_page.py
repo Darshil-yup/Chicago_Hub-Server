@@ -206,6 +206,7 @@ def test_the_card_edits_a_locked_invoice_as_a_revision_and_the_page_has_payments
     sec = [g for g in ("Invoice", "Customer and job", "Terms and payment", "Record payment", "Shipping", "Notes", "Project specification", "Amounts")]
     pos = [js.index('["' + g) for g in sec]
     assert pos == sorted(pos) and "function recordPayment" in js and "function taxHelpers" in js and "Book total (amount due)" in js and "Total tax %" in js     # the client's section order, the tax total and the book total
+    assert all(k in js for k in ("function partFilters", "function productPick", "Finish description", "Finish number", "finish_q", "finish_code", "Download purchase list", 'kind === "Parts"'))     # the line picker follows the product type
     inv = js[js.index('["Invoice", ['):js.index('["Customer and job"')]; ship = js[js.index('["Shipping", ['):js.index('["Project specification')]
     assert '"customer_po"' in inv and '"product_type"' in inv and '"ship_via"' not in inv and '"freight_terms"' not in inv     # Customer PO is on Invoice; Ship via and Freight terms moved to Shipping
     assert '"ship_via"' in ship and '"freight_terms"' in ship and '["admin_notes", "Admin notes' in js and "if (key === \"admin_notes\") return st.owner" in js

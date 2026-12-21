@@ -668,37 +668,66 @@
   function grow(t) { t.style.height = "auto"; t.style.height = t.scrollHeight + 2 + "px"; }   // a text cell is as tall as what is typed in it
   function growCell(t) { t.setAttribute("rows", "1"); t.addEventListener("input", function () { grow(t); }); return t; }
   function cellInput(type, val, label) { var n = el("input", { type: type, "class": "ctl", "aria-label": label }); n.value = val; return n; }
-  /* Find a part in the parts list and fill the line from it (its description and, when the person may see prices, its sales price). The
-     lines stay free text: nothing links the invoice to the part. A person without the Parts page simply gets no suggestions. */
+  /* What a line offers to fill it in depends on its product type (the meeting): Parts has four separate filters (part description, part number,
+     finish description, finish number) over the parts list, Product picks from the job's project lines and links the job's purchase list,
+     Service is typed by hand. The lines stay free text: nothing links the invoice to a part. A person without the Parts page simply gets no results. */
+  function fillLine(ln, text, price) {
+    ln.ctl.description.value = text;
+    if (price != null && String(ln.ctl.unit_price.value).trim() === "") ln.ctl.unit_price.value = price;
+    [ln.ctl.description, ln.ctl.unit_price].forEach(function (x) { x.dispatchEvent(new Event("input", { bubbles: true })); });
+  }
+  var PART_FILTERS = [["description", "Part description"], ["cbf", "Part number"], ["finish_q", "Finish description"], ["finish_code", "Finish number"]];
   function partPicker(ln, n, td) {
     if (st.ro) return;
-    var listId = "iv-parts-" + n, dl = el("datalist", { id: listId }), found = {}, wait = null;
-    var pick = el("input", { type: "search", "class": "ctl iv-pick", list: listId, placeholder: "Find a part (number or name)", autocomplete: "off",
-                             "aria-label": "Find a part for line " + n });
-    pick.addEventListener("input", function () {
-      var label = pick.value, part = found[label];
-      if (part) {                                                       // one of the suggestions was chosen
-        ln.ctl.description.value = part.part_description || part.cbf_part_no || "";
-        if (part.sales_price != null && String(ln.ctl.unit_price.value).trim() === "") ln.ctl.unit_price.value = part.sales_price;
-        [ln.ctl.description, ln.ctl.unit_price].forEach(function (x) { x.dispatchEvent(new Event("input", { bubbles: true })); });
-        pick.value = "";
-        return;
-      }
+    var box = el("div", { "class": "iv-pickbox" }), pick = ln.ctl.product_type;
+    function paint() {
+      box.textContent = ""; var kind = pick.value;
+      if (kind === "Parts") partFilters(ln, n, box); else if (kind === "Product") productPick(ln, n, box);
+    }
+    pick.addEventListener("change", paint); paint(); td.appendChild(box);
+  }
+  function partFilters(ln, n, box) {
+    var ins = {}, list = el("ul", { "class": "iv-found" }), wait = null, grid = el("div", { "class": "iv-pickgrid" });
+    PART_FILTERS.forEach(function (f) {
+      ins[f[0]] = el("input", { type: "search", "class": "ctl", placeholder: f[1], autocomplete: "off", "aria-label": f[1] + ", line " + n });
+      ins[f[0]].addEventListener("input", search); grid.appendChild(ins[f[0]]);
+    });
+    function search() {
       clearTimeout(wait);
-      if (label.trim().length < 2) return;
+      var qs = PART_FILTERS.filter(function (f) { return ins[f[0]].value.trim(); }).map(function (f) { return f[0] + "=" + encodeURIComponent(ins[f[0]].value.trim()); });
+      list.textContent = "";
+      if (!qs.length) return;
       wait = setTimeout(function () {
-        fetch("/api/dashboard/parts?page_size=8&discontinued=no&q=" + encodeURIComponent(label.trim()), { credentials: "same-origin" })
+        fetch("/api/dashboard/parts?page_size=8&discontinued=no&" + qs.join("&"), { credentials: "same-origin" })
           .then(function (r) { return r.ok ? r.json() : { items: [] }; })
           .then(function (r) {
-            dl.textContent = ""; found = {};
-            (r.items || []).forEach(function (p) {
-              var text = (p.cbf_part_no || "") + (p.part_description ? " - " + p.part_description : "");
-              found[text] = p; dl.appendChild(el("option", { value: text }));
+            list.textContent = "";
+            if (!(r.items || []).length) { list.appendChild(el("li", { "class": "iv-lbl" }, "No part matches.")); return; }
+            r.items.forEach(function (p) {
+              var b = btn((p.cbf_part_no || "") + (p.part_description ? " - " + p.part_description : "") + (p.finish ? " (" + p.finish + ")" : ""), "btn sm ghost", function () {
+                fillLine(ln, p.part_description || p.cbf_part_no || "", p.sales_price);
+                list.textContent = ""; PART_FILTERS.forEach(function (f) { ins[f[0]].value = ""; });
+              });
+              var li = el("li", {}); li.appendChild(b); list.appendChild(li);
             });
-          }).catch(function () { /* no suggestions */ });
+          }).catch(function () { /* no results */ });
       }, 250);
-    });
-    td.appendChild(pick); td.appendChild(dl);
+    }
+    box.appendChild(grid); box.appendChild(list);
+  }
+  function productPick(ln, n, box) {
+    var c = st.cur || {}, lines = [c.project_line1, c.project_line2, c.project_line3].filter(function (x) { return x && String(x).trim(); });
+    if (lines.length) {
+      var sel = el("select", { "class": "ctl", "aria-label": "Pick a project line for line " + n });
+      [""].concat(lines).forEach(function (t, i) { sel.appendChild(el("option", { value: t }, i ? t : "Pick from the job's project lines")); });
+      sel.addEventListener("change", function () { if (sel.value) { fillLine(ln, sel.value, null); sel.value = ""; } });
+      box.appendChild(sel);
+    }
+    var job = c.job || c.job_no;
+    if (job) {                                                          // the purchase documents' items for this job, as a spreadsheet
+      var a = el("a", { "class": "btn sm ghost", href: "/api/dashboard/purchasing/items/export?format=csv&job_q=" + encodeURIComponent(job), download: "" }, "Download purchase list");
+      box.appendChild(a);
+    }
   }
   function lineRow(ln, i) {
     var tr = el("tr", {}), c = ln.cur, ctl = ln.ctl = {}, errs = st.lineErrs || {}, n = i + 1;

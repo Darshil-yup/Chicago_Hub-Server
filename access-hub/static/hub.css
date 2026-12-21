@@ -633,3 +633,7 @@ html { scroll-behavior: smooth; }
   #iv-modal .iv-prog { flex:1; margin:0 var(--sp-2); }
 }
 #iv-modal .iv-ro { display:block; padding:8px 0; font-weight:600; }
+#iv-modal .iv-pickgrid { display:grid; grid-template-columns:1fr 1fr; gap:4px; margin-top:4px; }
+#iv-modal .iv-found { list-style:none; margin:4px 0 0; padding:0; display:grid; gap:2px; }
+#iv-modal .iv-found .btn { width:100%; text-align:left; white-space:normal; }
+#iv-modal .iv-pickbox a.btn { display:inline-block; margin-top:4px; }
