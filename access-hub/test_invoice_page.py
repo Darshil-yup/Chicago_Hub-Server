@@ -206,6 +206,6 @@ def test_the_card_edits_a_locked_invoice_as_a_revision_and_the_page_has_payments
     inv = js[js.index('["Invoice", ['):js.index('["Customer and job"')]; ship = js[js.index('["Shipping", ['):js.index('["Project specification')]
     assert '"customer_po"' in inv and '"product_type"' in inv and '"ship_via"' not in inv and '"freight_terms"' not in inv     # Customer PO is on Invoice; Ship via and Freight terms moved to Shipping
     assert '"ship_via"' in ship and '"freight_terms"' in ship and '["admin_notes", "Admin notes' in js and "if (key === \"admin_notes\") return st.owner" in js
-    assert 'key === "used_payment_method") return !!c.id || !!c.used_payment_method' in js and "ctl.product_type = el(\"select\"" in js     # no used payment method on a new invoice; each line has a product type
+    assert 'key === "used_payment_method") return !!c.id || !!c.used_payment_method' in js and 'if (key === "status") return !!c.id;' in js and "ctl.product_type = el(\"select\"" in js     # no used payment method on a new invoice; each line has a product type
     assert "Project (line" not in js and '["project_line1", "project_line2", "project_line3"].forEach' in js     # no project boxes, but a draft still saves its project lines
     assert "/payments-log?" in js and "/documents?q=" in js and "function setView" in js

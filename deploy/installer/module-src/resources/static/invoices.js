@@ -528,10 +528,11 @@
     sel.style.display = "none"; q.value = label();
     sel.parentNode.insertBefore(box, sel); box.appendChild(q); box.appendChild(list);
   }
-  /* Admin notes are the owner's. A new invoice has no payment yet, so it has no used payment method (a card draft already carries one and keeps it). */
+  /* Admin notes are the owner's. A new invoice has no payment yet, so it has no used payment method (a card draft already carries one and keeps it) and no status choice. */
   function shown(c, key) {
     if (key === "admin_notes") return st.owner;
     if (key === "used_payment_method") return !!c.id || !!c.used_payment_method;
+    if (key === "status") return !!c.id;          // a new invoice is always Pending (the Hub sets it); the status changes on a saved one
     return true;
   }
   function fieldEl(c, f, errs, draft, form, locked) {
