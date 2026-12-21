@@ -53,6 +53,7 @@ INVOICE_EXTRA = [
     # the project specification the Install Cover prints (workbook sheet Basics: Configuration, Finish, Frame, Panel, Sill, Glass, Installed By)
     ("Spec_Configuration", "TEXT(100)"), ("Spec_Finish", "TEXT(100)"), ("Spec_Frame_Type", "TEXT(100)"), ("Spec_Panel_Type", "TEXT(100)"),
     ("Spec_Sill_Type", "TEXT(100)"), ("Spec_Glass_Type", "TEXT(100)"), ("Installed_By", "TEXT(100)"),
+    ("Reminder_Days", "CURRENCY"), ("Reminder_Mailbox", "TEXT(100)"),     # the automatic payment reminder: every N days, from this mailbox
     ("Admin_Notes", "MEMO"),           # the owner's notes, never printed or shown to anyone else
 ]
 _EXTRA_SQL = ", " + ", ".join(f"[{n}] {t}" for n, t in INVOICE_EXTRA)

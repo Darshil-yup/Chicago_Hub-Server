@@ -37,6 +37,8 @@ HELP = {
  "ship_via": "How the goods travel (carrier or pickup). Printed on the invoice and the packing slip.",
  "freight_terms": "Who pays the freight and where ownership passes, for example FOB or Freight Prepaid.",
  "product_type": "What is being sold: Parts, Service or Product.",
+ "reminder_days": "How many days apart the customer's payment reminders go. Saved only: nothing sends reminders yet.",
+ "reminder_mailbox": "The mailbox the reminders go out from. Saved only: nothing sends reminders yet.",
  "admin_notes": "The owner's own notes on this invoice. Never printed and never shown to anyone but the owner.",
  "inquiry_id": "The job this invoice bills. Required. The job's payments and packages belong to it.",
  "bill_to_id": "The contact who is billed. Required. Type in the box to search.",

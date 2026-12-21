@@ -39,7 +39,7 @@
     ["Terms and payment", [["payment_terms", "Payment terms", "payment_terms"], ["validity", "Validity (e.g. 15 Days)"], ["expiry_date", "Expiry date", "date"],
                            ["allowed_payment_methods", "Allowed payment methods", "multi"], ["used_payment_method", "Used payment method", "payment_methods"],
                            ["qb_invoice_no", "QuickBooks invoice no."], ["qb_invoice_date", "QuickBooks invoice date", "date"],
-                           ["auto_reminder", "Send automatic reminder", "flag"]]],
+                           ["auto_reminder", "Send automatic reminder", "flag"], ["reminder_days", "Remind every (days)", "money"], ["reminder_mailbox", "Reminder mailbox"]]],
     ["Shipping", [["ship_via", "Ship via", "ship_vias"], ["freight_terms", "Freight terms", "ship_terms"], ["shipping_agent", "Shipping agent"], ["shipping_company", "Trucking company"], ["shipping_quote", "Quoted freight", "money"],
                   ["ship_date", "Ship date", "date"], ["bol_no", "BOL no."], ["tracking_no", "Tracking no."]]],
     ["Project specification (printed on the Install Cover)", [["spec_configuration", "Configuration"], ["spec_finish", "Finish"], ["spec_frame", "Frame type"],

@@ -484,3 +484,9 @@ def test_admin_notes_belong_to_the_owner_alone_and_a_line_keeps_its_product_type
     line = client.post(BASE, json={"values": {"invoice_no": "50792", "invoice_type": "Final", "invoice_date": "2026-12-01", "inquiry_id": 7, "bill_to_id": 3},
                                    "lines": [{"qty": 2, "description": "Door", "unit_price": 10, "product_type": "Product"}]})
     assert line.status_code == 200 and line.json()["lines"][0]["product_type"] == "Product"
+
+
+def test_the_reminder_days_and_mailbox_are_saved_with_the_invoice(env):
+    c = _make(invoice_no="50795", inquiry_id=7, auto_reminder=True, reminder_days=7, reminder_mailbox="billing@example.com").json()
+    got = client.get(f"{BASE}/{c['id']}").json()
+    assert got["reminder_days"] == 7 and got["reminder_mailbox"] == "billing@example.com"

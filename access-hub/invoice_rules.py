@@ -156,6 +156,7 @@ FIELDS = [
     ("spec_configuration", "Spec_Configuration", "text", 100), ("spec_finish", "Spec_Finish", "text", 100),
     ("spec_frame", "Spec_Frame_Type", "text", 100), ("spec_panel", "Spec_Panel_Type", "text", 100), ("spec_sill", "Spec_Sill_Type", "text", 100),
     ("spec_glass", "Spec_Glass_Type", "text", 100), ("installed_by", "Installed_By", "text", 100),
+    ("reminder_days", "Reminder_Days", "number", None), ("reminder_mailbox", "Reminder_Mailbox", "text", 100),     # how often and from which mailbox payment reminders go (nothing is sent yet)
     ("admin_notes", "Admin_Notes", "text", None),       # the owner's own notes: never printed, never shown to anyone else (invoice_routes)
 ]
 NEW_COLUMNS = [f[1] for f in FIELDS[FIELDS.index(("notes", "Notes", "text", None)) + 2:]]   # what an Access file upgraded before 1.6.30 does not have
